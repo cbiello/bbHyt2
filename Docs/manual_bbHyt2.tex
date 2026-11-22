@@ -1,0 +1,489 @@
+\documentclass{paper}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,hyperref}
+\usepackage[left=3cm,right=3cm]{geometry}
+\usepackage{amsfonts}
+
+%%%%%%%%%% Start TeXmacs macros
+\newcommand{\tmop}[1]{\ensuremath{\operatorname{#1}}}
+\newcommand{\tmstrong}[1]{\textbf{#1}}
+\newcommand{\tmtextbf}[1]{{\bfseries{#1}}}
+\newcommand{\tmtextit}[1]{{\itshape{#1}}}
+\newcommand{\tmtexttt}[1]{{\ttfamily{#1}}}
+\newcommand{\tmverbatim}[1]{{\ttfamily{#1}}}
+\newcommand{\noun}[1]{\textsc{#1}}
+\usepackage{scalefnt}
+
+\newcommand{\POWHEGBOXRES}{\noun{POWHEG-BOX-RES}}
+\newcommand{\POWHEGBOXV}{\noun{POWHEG-BOX-V2}}
+\newcommand{\POWHEG}{\noun{POWHEG}}
+\newcommand{\pt}{{p_{\text{\scalefont{0.77}T}}}}
+
+\newcommand{\PYTHIA}[1]{\noun{Pythia{#1}}}
+\newcommand{\Recola}{\noun{Recola2}}
+\newcommand{\Collier}{\noun{Collier}}
+
+\newcommand{\citere}[1]{ref.\,\cite{#1}}
+\newcommand{\citerec}[1]{Ref.\,\cite{#1}}
+\newcommand{\citeres}[1]{refs.\,\cite{#1}}
+\newcommand{\citeresc}[1]{Refs.\,\cite{#1}}
+
+\usepackage{listings}
+%%%%%%%%%% End TeXmacs macros
+\usepackage{color}
+
+\newcommand{\process}{$b\bar bH$}
+\newcommand{\yttwo}{$y_t^2$}
+\newcommand{\generator}{bbHyt2}
+\newcommand{\codeJ}{bbHyt2}
+
+\begin{document}
+\sloppy
+
+\title{Manual for the bbHyt2 generator: the $y_t^2$ component of $b\bar bH$ production at NLO+PS (POWHEG-BOX-RES/bbHyt2)}
+
+\maketitle
+
+%.................................................................
+\section{Relevant references}
+The \generator{} code makes use of a number of results, computations and tools presented in the following references:
+\begin{itemize}
+\item Ref.\,\cite{bbHyt2:code} for the implementation of the \generator{} generator;
+\item Refs.\,\cite{Manzoni:2023qaf,Deutschmann:2018avk} for the \yttwo{} contribution to \process{} production in the four-flavour scheme (4FS) and its NLO+PS simulation, which is used as the benchmark of this code;
+\item Ref.\,\cite{Biello:2024pgo} for the $y_b^2$ component of \process{} production in the 4FS at NNLO+PS, whose code structure \generator{} inherits;
+\item Ref.\,\cite{Denner:2017wsf} for the evaluation of the tree-level and one-loop amplitudes in the heavy-top effective field theory (HEFT) through {\sc Recola2}, and Ref.\,\cite{Denner:2016kdg} for the evaluation of the one-loop tensor integrals through {\sc Collier};
+\item Refs.\,\cite{Mitov:2006xs,Penin:2005eh,Becher:2007cu} for the massification approach, and Ref.\,\cite{ttHJ:inpreparation} for its implementation in \POWHEG{} (with the scale and flow prescription adopted here) as an approximation of the massive one-loop amplitude;
+\item Refs.\,\cite{Nason:2004rx,Frixione:2007vw,Alioli:2010xd,Jezo:2015aia} for the \POWHEG{} method and the \POWHEGBOXRES{} framework;
+\item Ref.\,\cite{Caola:2023wpj} for the interleaved flavour neutralisation (IFN) definition of flavoured jets used in the optional $b$-jet analysis.
+\end{itemize}
+
+%.................................................................
+\section{Introduction}
+
+The \generator{} generator provides simulations for \process{} production in the 4FS, with massive bottom quarks, at NLO accuracy in QCD matched to parton showers via the \POWHEG{} method~\cite{Nason:2004rx,Frixione:2007vw,Alioli:2010xd}.
+The code is restricted to the contribution proportional to the square of the top-quark Yukawa coupling, $y_t^2$: the Higgs boson couples to gluons through the effective $Hgg$ vertex obtained by integrating out the top quark, and the bottom quarks originate from gluon splitting.
+This is the component studied in Refs.\,\cite{Manzoni:2023qaf,Deutschmann:2018avk}, and it is complementary to the $y_b^2$ component of Ref.\,\cite{Biello:2024pgo}.
+Our implementation is performed within the \POWHEGBOXRES{} framework~\cite{Jezo:2015aia}.
+
+All tree-level and one-loop amplitudes are evaluated with \Recola{}~\cite{Denner:2017wsf} using its HEFT model file.
+In this model the effective vertices $Hgg$, $Hggg$ and $Hgggg$ carry coupling powers (QCD,\,QED) $=(2,1)$, $(3,1)$ and $(4,1)$, so that every Born diagram of the \yttwo{} contribution is of order $(4,1)$, while the $y_b^2$ Born is of order $(2,1)$.
+The selection $\alpha_s^4\alpha$ (\texttt{res\char`_powst = 4}, \texttt{res\char`_powew = 1}) therefore projects onto the \yttwo{} term and removes both the $y_b^2$ contribution and the $y_b\,y_t$ interference.
+The bottom Yukawa coupling is in addition set to zero in the model, and the bottom mass enters only through the kinematics and the propagators.
+The \POWHEG{}--\Recola{} interface was ported from the \noun{MiNNLO$_{\rm PS}$} $b\bar b\ell\nu\ell\nu$ code and generalised to Born processes with more than one power of $\alpha_s$.
+
+Besides the exact one-loop amplitude, the code provides an approximation of the massive virtual corrections through the massification approach~\cite{Mitov:2006xs,Penin:2005eh,Becher:2007cu}, built from the corresponding amplitude with massless bottom quarks, following the implementation of Ref.\,\cite{ttHJ:inpreparation}.
+This allows the user to assess the quality of the massification for \process{} production by comparing it with the exact result, which is available here at one-loop order.
+
+The manual is structured as follows.
+In Section\,\ref{sec:compiling} we provide instructions for installing and compiling the dependencies, and generating the code executable.
+In Section\,\ref{sec:running} we describe the event-generation workflow.
+In Section\,\ref{sec:input} we provide details on the most relevant input flags and available features, including the massification of the one-loop amplitude.
+In Section\,\ref{sec:analysis} we present the native analysis modules.
+
+%.................................................................
+\section{Compiling the process}
+\label{sec:compiling}
+The code has to be placed inside the \tmtexttt{POWHEG-BOX-RES} directory. To obtain it, move to the \tmtexttt{POWHEG-BOX-RES} directory and type
+\lstset{basicstyle=\small, frame=none}
+{\tt
+\begin{lstlisting}[language=bash]
+  $ git clone git@github.com:cbiello/bbHyt2.git
+\end{lstlisting}
+}%$
+
+\subsection{Dependences}
+\noindent To run the code correctly, a few dependencies are required. In particular,
+\textsc{LHAPDF}~\cite{Buckley:2014ana} and \textsc{FastJet}~\cite{Cacciari:2011ma} need to be installed, and either {\tt lhapdf-config} and {\tt fastjet-config} are recognised by the terminal or the corresponding variables have to be set, either in the {\tt Makefile} or on the command line:
+{\tt
+\begin{lstlisting}[language=bash]
+  $ make LHAPDF_CONFIG=/path/to/bin/lhapdf-config \
+         FASTJET_CONFIG=/path/to/bin/fastjet-config
+\end{lstlisting}
+}
+\noindent If neither is found, the {\tt Makefile} falls back to {\tt \$HOME/Packages/lhapdf-install} and {\tt \$HOME/Packages/fastjet-install}.
+Note that this is a 4FS calculation: an $n_f=4$ PDF set has to be installed, so that also the strong coupling runs with four light flavours. The default input cards use {\tt NNPDF31\char`_nlo\char`_as\char`_0118\char`_nf\char`_4} (LHAID {\tt 320500})~\cite{Ball:2017nwa}.
+
+\paragraph{Recola2 with the HEFT model file.}
+The only amplitude provider is \Recola{}, which is \textit{not} built by the {\tt Makefile} of \generator{} and has to be installed separately.
+It is essential that \Recola{} is compiled with the HEFT model file: the default SM model file has no effective $Hgg$ vertex and the process cannot be generated with it.
+The distributed package is a small {\tt cmake} superbuild that downloads \Recola{}, \Collier{}~\cite{Denner:2016kdg} and the requested model file from {\tt hepforge} at configure time (hence, the first build needs network access). The source code can be obtained via
+{\tt
+\begin{lstlisting}[language=bash]
+  $ wget -O recola2-collier-2.2.4.tar.gz \
+    "https://recola.hepforge.org/downloads/?f=recola2-collier-2.2.4.tar.gz"
+  $ tar xzf recola2-collier-2.2.4.tar.gz
+\end{lstlisting}
+}
+\noindent and compiled with the HEFT model file via
+{\tt
+\begin{lstlisting}[language=bash]
+  $ cd recola2-collier-2.2.4
+  $ mkdir -p build-heft && cd build-heft
+  $ cmake .. -Dmodel=HEFT -Dstatic=ON -DCMAKE_INSTALL_PREFIX=your_local_path
+  $ make -j && make install
+\end{lstlisting}
+}%$
+\noindent with the local path you want to use for the installation.
+Then set the two variables in the block marked \texttt{SET THESE TWO PATHS} at the top of the {\tt Makefile}:
+{\tt
+\begin{lstlisting}[language=bash]
+  RECOLALOCATION = your_local_path
+  RECOLASRC      = /path/to/recola2-collier-2.2.4/recola2-2.2.4
+\end{lstlisting}
+}
+\noindent \texttt{RECOLALOCATION} is the installation prefix (containing \texttt{lib/} and \texttt{include/}), while \texttt{RECOLASRC} is the unpacked source tree of \Recola{}: its \texttt{include/} directory contains internal modules (in particular \texttt{globals\char`_rcl}) which are not shipped with the installation prefix, but which are required by the interface \texttt{recola.f}.
+The latter is kept local to the \generator{} directory, since it contains the generalisation of the coupling-power bookkeeping to \texttt{res\char`_powst} $>1$.
+The paths can be verified through
+{\tt
+\begin{lstlisting}[language=bash]
+  $ make check_recola
+\end{lstlisting}
+}%$
+\noindent which is also run automatically before linking \texttt{pwhg\char`_main}.
+At run time, \Recola{} writes its log file into the subdirectory \texttt{output\char`_cll}, which therefore has to exist in every run directory.
+
+\paragraph{Optional dependences.}
+For the parton shower, a separate \PYTHIA{8}~\cite{Sjostrand:2014zea} installation is required, with {\tt pythia8-config} recognised by the terminal.
+The $b$-jet observables of the analysis \texttt{ANALYSIS=MA} (see Section\,\ref{sec:analysis}) can use the IFN flavoured-jet algorithm~\cite{Caola:2023wpj}, provided by the \texttt{IFNPlugin} of \textsc{fjcontrib}. To link it, set in the {\tt Makefile}
+{\tt
+\begin{lstlisting}[language=bash]
+  IFNPLUGIN = /path/to/IFNPlugin
+\end{lstlisting}
+}
+\noindent If \texttt{IFNPLUGIN} is left empty, the code is built without it and the corresponding histograms remain empty.
+
+\subsection{Producing the executable}
+\noindent Now that all dependencies are installed, the code can be compiled by running
+\lstset{basicstyle=\small, frame=none}
+{\tt
+\begin{lstlisting}[language=bash]
+  $ make -j ANALYSIS=MA pwhg_main lhef_analysis
+\end{lstlisting}
+}%$
+\noindent inside the \texttt{bbHyt2} directory. This produces the executable \texttt{pwhg\char`_main} and the LHE-level analysis \texttt{lhef\char`_analysis}. We recommend selecting the analysis explicitly, since the default value of \texttt{ANALYSIS} in the {\tt Makefile} (\texttt{MiNNLO}) is inherited from the $y_b^2$ code and is not the one designed for this process (see Section\,\ref{sec:analysis}). When changing the analysis, run \texttt{make clean} first.
+
+%.................................................................
+\section{Generation of events}
+\label{sec:running}
+
+The execution of the code and the generation of \codeJ{} events are standard (as for a usual \POWHEG{} process).
+We summarise the main points below.
+First, we suggest trying to produce events with a full on-the-fly run
+\lstset{basicstyle=\small, frame=none}
+{\tt
+\begin{lstlisting}[language=bash]
+  $ mkdir -p testrun/output_cll
+  $ cp powhegrun-benchmark2307.09992/powheg.input testrun/
+  $ cd testrun
+  $ ../pwhg_main
+\end{lstlisting}
+}
+\noindent where \tmtexttt{testrun} can be any directory containing the
+\tmtexttt{powheg.input} card and the \texttt{output\char`_cll} subdirectory. We provide a validated \tmtexttt{powheg.input} card
+inside the {\tt powhegrun-benchmark2307.09992} folder, which reproduces the \yttwo{} row of Table\,1 of Ref.\,\cite{Manzoni:2023qaf} at LO and NLO (see the \texttt{README} and \texttt{RESULT.txt} files therein).
+At the end of the job, the file {\tt pwgevents.lhe} will contain events for
+\process{} production, including the hardest
+\POWHEG{} radiation required for parton-shower matching, in the LHE
+format~\cite{Alioli:2013nda}.
+In order to shower them
+with \PYTHIA{8} you need
+to have a separate \PYTHIA{8} installation and simply execute
+{\tt
+\begin{lstlisting}[language=bash]
+  $ make ANALYSIS=MA main-PYTHIA8-lhef
+\end{lstlisting}
+}%$
+\noindent from the \generator{} directory.
+Then move to the directory containing the input card and the generated event file to launch the shower program:
+{\tt
+\begin{lstlisting}[language=bash]
+  $ cd testrun
+  $ ../main-PYTHIA8-lhef
+\end{lstlisting}
+}
+
+For a proper generation of \process{} events, we recommend running the code with the
+\POWHEG{} parallel feature (described in detail in \tmtexttt{POWHEG-BOX-V2/Docs/V2-paper.pdf}), which allows for the parallelisation of the different steps of the calculation
+and for the recombination of intermediate integration grids and results.
+Each job reads its seed index from the standard input, and the file \texttt{pwgseeds.dat} must contain at least as many lines as jobs.
+With \texttt{manyseeds 1} and \texttt{use-old-grid 1} set in the input card, the stages are run in the following order, all jobs of one stage having to finish before the next stage is started:
+\begin{center}
+\begin{tabular}{lll}
+step & keys in \texttt{powheg.input} & output \\
+\hline
+1a & \texttt{parallelstage 1 xgriditeration 1} & \texttt{pwg-xg1-xgrid-*.dat} \\
+1b & \texttt{parallelstage 1 xgriditeration 2} & \texttt{pwg-xg2-xgrid-*.dat} \\
+2  & \texttt{parallelstage 2 xgriditeration 2} & \texttt{pwggrid-*.dat} \\
+3  & \texttt{parallelstage 3 xgriditeration 2} & \texttt{pwgubound-*.dat} \\
+4  & \texttt{parallelstage 4 xgriditeration 2} & \texttt{pwgevents-\#\#\#\#.lhe} \\
+\end{tabular}
+\end{center}
+A local driver of this sequence is provided in \texttt{run\char`_M1M0.sh}, while \texttt{submitjobs.md} contains the corresponding \textsc{SLURM} submission scripts for a cluster.
+The input card \texttt{run-NLOPS-exact-HT4/powheg.input} differs from the benchmark card only in the statistics and in the parallel settings and is our template for full NLO+PS runs.
+Note that for NLO+PS a realistic value of \texttt{nubound} is needed for the upper bounds of the radiation, and we recommend a short \texttt{stage-4} test (\texttt{numevts 10}) before submitting the event generation at scale.
+Stages 1--3 only need to be run once: more events are obtained by adding seeds and launching further \texttt{stage-4} jobs.
+
+%.................................................................
+\section{Input parameters}
+\label{sec:input}
+We now comment on the most relevant flags that the user can control through the \tmtexttt{powheg.input}
+card in order to modify the setup of the runs and the process-specific features.
+
+\subsection{Scale choices}
+The renormalisation and factorisation scales are set through the flag \texttt{runningscales}:
+\lstset{basicstyle=\scriptsize, frame=single}
+{\tt
+\begin{lstlisting}
+   runningscales    4    ! (default 0) choice of the central scale mu_R = mu_F
+   #                     ! 0 - (m_H + 2 m_b)/2                      (fixed)
+   #                     ! 1 - [mT(H) + mT(b) + mT(bbar)]/2
+   #                     ! 2 - [mT(H) + mT(b) + mT(bbar) + pT(j)]/2
+   #                     ! 3 - m_bbH (invariant mass of the H b bbar system)
+   #                     ! 4 - H_T/4 (sum of transverse masses of all
+   #                     !            final-state particles over 4)
+   #                     ! 5 - m_H/2                                (fixed)
+   renscfact      1d0    ! (default 1d0) mu_R = mu_ref * renscfact
+   facscfact      1d0    ! (default 1d0) mu_F = mu_ref * facscfact
+\end{lstlisting}
+}
+\noindent The simulations of Ref.\,\cite{Manzoni:2023qaf} are obtained with $H_T/4$, see Eq.\,(3) therein, i.e.\ \texttt{runningscales=4}.
+In this case, the scale of the real contribution has to be computed from the real-emission kinematics, so that $H_T$ includes the emitted parton. This requires the flag
+\lstset{basicstyle=\scriptsize, frame=single}
+{\tt
+\begin{lstlisting}
+   btlscalereal     1    ! REQUIRED with runningscales 4: use the real kinematics
+   #                     ! for the scale of the real contribution
+\end{lstlisting}
+}
+\noindent Without it, \POWHEG{} evaluates the real contribution at the scale of the underlying Born.
+
+The strong coupling is frozen inside \Recola{}, since the HEFT model file does not support the rescaling of $\alpha_s$ after the processes have been generated. The running coupling is restored exactly in the interface: the scales $\mu_{\rm MS}$, $\mu_{\rm UV}$ and $\mu_{\rm IR}$ track $\mu_R$ at each phase-space point and the amplitudes, which are homogeneous in $\alpha_s$ at fixed $\mu_{\rm MS}$, are rescaled by $(\alpha_s(\mu_R)/\alpha_s^{\rm frozen})^n$. The values entering the freeze are therefore an arbitrary normalisation:
+\lstset{basicstyle=\scriptsize, frame=single}
+{\tt
+\begin{lstlisting}
+   recola_alphas    1.0d0    ! value at which alpha_s is frozen in Recola (arbitrary)
+   recola_muren   67.42d0    ! reference scale of the freeze
+   recola_nfalphas    4      ! (default st_nlight = 4) number of flavours in the
+   #                         ! alpha_s counterterm dZgs
+\end{lstlisting}
+}
+
+\subsection{HEFT parameters}
+The effective $Hgg$ coupling is controlled by the following flags:
+\lstset{basicstyle=\scriptsize, frame=single}
+{\tt
+\begin{lstlisting}
+   tmass        172.5d0    ! top-quark mass entering the Wilson coefficient
+   wilsonlog        1      ! (default 1) add the term (1/6)*log(mu_R^2/m_t^2) of the
+   #                       ! NLO Wilson coefficient C1, not supplied by the Recola
+   #                       ! HEFT model file; set 0 to compare with results based
+   #                       ! on the Higgs-Characterisation model
+   cgghfin        0d0      ! (default 0) finite part of the Wilson coefficient,
+   #                       ! cggh = aS*(1 + cgghfin)/(12 pi)
+   #                       ! 0             - LO Wilson coefficient
+   #                       ! 11/4 * aS/pi  - NLO Wilson coefficient
+   qed_qcd          0      ! (default 0) Recola order bookkeeping: 0 = NLO QCD
+\end{lstlisting}
+}
+\noindent The benchmark of Ref.\,\cite{Manzoni:2023qaf} is reproduced with \texttt{wilsonlog=1}, \texttt{cgghfin=0} and $m_t=172.5$\,GeV.
+
+%........................
+\subsection{Physical parameters}
+The process parameters can be set in the proper section of the input card.
+As an example:
+\lstset{basicstyle=\scriptsize, frame=single}
+{\tt
+\begin{lstlisting}
+   hmass           125d0     ! Higgs mass
+   hwidth          0.0d0     ! Higgs width (stable Higgs boson)
+   bmass          4.92d0     ! bottom-quark mass in the matrix elements (4FS)
+   b_mass         4.92d0     ! bottom-quark mass for the momentum reshuffling in the LHE
+   ewscheme            1     ! (default 1) if 1 (complex) Gmu scheme is used, if 2 alpha scheme
+   gfermi     1.16639d-5     ! Fermi constant used as input for Gmu scheme
+   lhans1         320500     ! PDF set (nf=4, NNPDF31_nlo_as_0118_nf_4)
+   lhans2         320500
+   alphas_from_lhapdf  1     ! alpha_s from the PDF set
+\end{lstlisting}
+}
+\noindent Other flags such as \tmtexttt{bornktmin} (set to \tmtexttt{0} in the provided cards, since no generation cut is needed for this process), \tmtexttt{withdamp} or \tmtexttt{doublefsr} are standard parameters of the \POWHEGBOXRES{} code, and we do not discuss them here.
+A generation cut on the Higgs transverse momentum of the Born kinematics can be applied through \texttt{BornPTHmin} (in GeV, not set by default).
+
+\subsection{One-loop amplitude: exact and massified}
+\label{sec:massification}
+By default, the virtual corrections are evaluated through the exact one-loop amplitude with massive bottom quarks provided by \Recola{}.
+This code has also been developed for the NLO validation of the approximations needed for the NNLO+PS calculation of Ref.\,\cite{bbHyt2NNLO:wip}. For this reason, as an alternative to the exact result, the one-loop amplitude can be approximated by the massification approach~\cite{Mitov:2006xs,Penin:2005eh,Becher:2007cu}, which is switched on by the flag
+\lstset{basicstyle=\scriptsize, frame=single}
+{\tt
+\begin{lstlisting}
+   MAapprox         1    ! (default 0) one-loop amplitude
+   #                     ! 0 - exact massive amplitude
+   #                     ! 1 - massification approach (MA)
+\end{lstlisting}
+}
+\noindent If \texttt{MAapprox=1}, next to the massive processes, the code generates in the same \Recola{} session the massless image of each Born channel, $gg/q\bar q \to H s\bar s$ ($H d\bar d$ for an $s\bar s$ initial state), with a massless final-state quark pair and the massive bottom quark kept in the loops, so that the loop content is the one of the exact amplitude.
+Following Ref.\,\cite{ttHJ:inpreparation}, the virtual contribution at each phase-space point is then obtained in three steps:
+\begin{enumerate}
+\item the massive kinematics is mapped onto a massless one;
+\item the massified one-loop contribution is evaluated at the scale $Q = \eta\,m_{b\bar bH}$, with $m_{b\bar bH}$ the invariant mass of the massive $b\bar bH$ system, as
+\begin{equation}
+\mathcal{V}(Q) = \left[\,2\,F^{(1)} + \frac{\mathcal{V}_0}{\mathcal{B}_0}\,\right]\mathcal{B}\,,
+\end{equation}
+where $F^{(1)}$ is the one-loop massification factor of Ref.\,\cite{Mitov:2006xs}, $\mathcal{V}_0$ and $\mathcal{B}_0$ are the massless virtual and Born contributions, and $\mathcal{B}$ is the massive Born;
+\item the result is evolved from $Q$ to $\mu_R$ with the exact one-loop renormalisation-group equation, using the infrared poles of the \textit{massive} amplitude at $Q$:
+\begin{equation}
+\mathcal{V}(\mu_R) = \mathcal{V}(Q) + c_1 L + \frac{c_2}{2} L^2 + n\,\beta_0 L\,\mathcal{B}\,,\qquad L = \log\frac{\mu_R^2}{Q^2}\,,
+\end{equation}
+including the corresponding change of the logarithm of the HEFT Wilson coefficient (if \texttt{wilsonlog=1}).
+\end{enumerate}
+The following flags control the massification:
+\lstset{basicstyle=\scriptsize, frame=single}
+{\tt
+\begin{lstlisting}
+   etascfact        1d0  ! (default 1d0, needed if MAapprox=1)
+   #                     ! massification performed at Q = etascfact*m_bbH
+   MAapprox_scale     1  ! (default: massify at Q) if 0, massify directly at mu_R,
+   #                     ! without the RGE flow from Q to mu_R
+   MAapprox_mapping   2  ! (default 1) massive -> massless momentum mapping
+   #                     ! 0 - alternative mapping (previous codes)
+   #                     ! 1 - mapping of the bbH4FS code
+   #                     ! 2 - one-parameter (lambda) family, see lambdascvar
+   lambdascvar      1d0  ! (default 1d0, needed if MAapprox_mapping=2, must be > 0)
+   #                     ! share of m_b^2 moved into the transverse momentum
+\end{lstlisting}
+}
+\noindent With \texttt{MAapprox\char`_mapping=2}, in the chosen frame (laboratory frame for $gg$, partonic centre-of-mass frame for $q\bar q$) the Higgs boson is kept, and each bottom quark keeps its longitudinal momentum and azimuth, while a share $\lambda$ of $m_b^2$ is moved into the transverse momentum,
+\begin{equation}
+p_{\rm T}'^2 = \pt^2 + \lambda\, m_b^2\,,\qquad E'^2 = E^2 + (\lambda-1)\, m_b^2\,,
+\end{equation}
+after which the initial states are rebuilt. The parameter $\lambda$ has to be strictly positive, so that the massless amplitude is evaluated away from its collinear singularities.
+The exact virtual is independent of \texttt{etascfact} and \texttt{lambdascvar}.
+To estimate the ambiguity of the massification, we suggest varying \texttt{etascfact} and \texttt{lambdascvar} by a factor of two around their central values; both parameters can be varied through the reweighting, see Section\,\ref{sec:reweighting}.
+
+For a direct comparison of the exact and massified one-loop contributions, the code can put the virtual contribution in place of the Born, so that a standard stage 1--4 run integrates (and generates events for) the interference of the one-loop and tree-level amplitudes alone:
+\lstset{basicstyle=\scriptsize, frame=single}
+{\tt
+\begin{lstlisting}
+   virtinborn       1    ! (default 0) the virtual is used in place of the Born
+   bornonly         1    ! required with virtinborn 1
+   LOevents         1    ! required with virtinborn 1
+\end{lstlisting}
+}
+\noindent The run is then performed once with \texttt{MAapprox=0} (exact) and once with \texttt{MAapprox=1} (massified). The input cards used for these runs are provided in the directories \texttt{run-M1M0-*}.
+
+\subsection{Reweighting block}
+\label{sec:reweighting}
+Events can be generated with multiple weights, for instance corresponding to different scale variations.
+In \POWHEGBOXRES{}, such reweighting can be performed in two ways. Either directly in the event generation at {\tt stage-4} or through the possibility to reweight an existing LHE file \textit{a posteriori}. In both cases, one needs to include suitable reweighting blocks in the input file.
+
+For instance, to determine the theoretical uncertainty arising from missing higher-order perturbative corrections, the standard seven-point scale variation is implemented by including the following lines in the input card:
+\lstset{basicstyle=\scriptsize, frame=single}
+{\tt
+  \begin{lstlisting}
+    storeinfo_rwgt 1
+    rwl_file '-'
+    <initrwgt>
+    <weightgroup name='First-Weights'>
+    <weight id='11'> renscfact=1.0 facscfact=1.0 </weight>
+    <weight id='12'> renscfact=1.0 facscfact=2.0 </weight>
+    <weight id='21'> renscfact=2.0 facscfact=1.0 </weight>
+    <weight id='22'> renscfact=2.0 facscfact=2.0 </weight>
+    <weight id='1H'> renscfact=1.0 facscfact=0.5 </weight>
+    <weight id='H1'> renscfact=0.5 facscfact=1.0 </weight>
+    <weight id='HH'> renscfact=0.5 facscfact=0.5 </weight>
+    </weightgroup>
+    </initrwgt>
+  \end{lstlisting}
+  }
+
+The parameters of the massification are process-specific reweighting keys (see \texttt{rwl\char`\_setup\char`\_param\char`\_weights\char`\_user.f}). With \texttt{MAapprox=1}, the uncertainty of the approximation can be estimated through the following additional weights, evaluated at the central values of the renormalisation and factorisation scales:
+\lstset{basicstyle=\scriptsize, frame=single}
+{\tt
+  \begin{lstlisting}
+    <weight id='11eta2'> renscfact=1.0 facscfact=1.0 etascfact=2.0 </weight>
+    <weight id='11etaH'> renscfact=1.0 facscfact=1.0 etascfact=0.5 </weight>
+    <weight id='11lam2'> renscfact=1.0 facscfact=1.0 lambdascvar=2.0 </weight>
+    <weight id='11lamH'> renscfact=1.0 facscfact=1.0 lambdascvar=0.5 </weight>
+  \end{lstlisting}
+  }
+\noindent The variation of \texttt{lambdascvar} is meaningful only with \texttt{MAapprox\char`_mapping=2}.
+
+The \textit{a posteriori} reweighting is activated in the folder containing the LHE files by including the flag
+\lstset{basicstyle=\scriptsize, frame=single}
+{\tt
+  \begin{lstlisting}
+rwl_add             1    ! (default 0), if 1 turn on a posteriori reweighting of LHEs
+#                        !              if 0 standard powheg run (stage1-4)
+  \end{lstlisting}
+  }
+together with the reweighting blocks above. In that case, the call of the {\tt pwhg\char`_main} executable does not just require specifying a seed, but also the name of the LHE file to be reweighted, for instance:
+\lstset{basicstyle=\scriptsize, frame=single}
+{\tt
+  \begin{lstlisting}
+seed=1
+lhefile=pwgevents-0001.lhe
+
+../pwhg_main << EOF
+${seed}
+${lhefile}
+EOF
+  \end{lstlisting}
+  }
+
+\subsection{Validation and debugging flags}
+The following flags are not needed for production runs, but allow the user to validate the amplitudes:
+\lstset{basicstyle=\scriptsize, frame=single}
+{\tt
+  \begin{lstlisting}
+   checkvirtpoles   1    ! (default 0) on the first point and on the first gg point,
+   #                     ! check the IR poles of the virtual against the Casimir
+   #                     ! prediction, its UV finiteness and nf dependence
+   MAflowcheck      1    ! (default 0) exact amplitude evaluated at Q and run to mu_R,
+   #                     ! compared with the direct evaluation at mu_R
+   MAdebug          2    ! (default 0) pointwise output of the massification
+   #                     ! 1 - pT_b, pT_bbar, m_bb and weight (virtinborn) -> fort.77
+   #                     ! 2 - massified vs exact virtual on the same point -> fort.78
+   #                     ! 3 - as 2, plus a scan of the lambda mapping       -> fort.79
+   ggproc / qqbproc / qgproc / gqbproc  0
+   #                     ! (included by default) exclude the corresponding
+   #                     ! real-emission channels
+  \end{lstlisting}
+  }
+\noindent The amplitudes have been validated as follows: the Born against \textsc{MadGraph5\_aMC@NLO} at LO; the soft and collinear limits of the real-emission amplitudes; the infrared poles of the virtual and its UV finiteness; the LO and NLO cross sections against Ref.\,\cite{Manzoni:2023qaf}.
+
+%.................................................................
+\section{Analyses}
+\label{sec:analysis}
+
+Different analyses can be selected through the variable \texttt{ANALYSIS} of the \texttt{Makefile} (or on the command line). The analysis designed for this process is {\tt ANALYSIS=MA}, corresponding to {\tt analysis-MA/pwhg\char`_analysis-MA.f}. It books the Higgs-boson observables ($\pt^H$, $y_H$, $\eta_H$, and the transverse momentum of the $Hb\bar b$ system) and, if the flag
+\lstset{basicstyle=\scriptsize, frame=single}
+{\tt
+  \begin{lstlisting}
+   bjetobs     1   !  (default 0) book the b-jet observables
+  \end{lstlisting}
+  }
+\noindent is set, $b$-jet observables built from anti-$k_T$ jets with $R=0.4$ and $p_{{\rm T},j} > 25$\,GeV, for three flavour definitions: a jet is a $b$ jet if it contains at least one $b$ or $\bar b$ (suffix \texttt{-exp}), if its net flavour is non-zero (\texttt{-nai}), or according to the IFN algorithm~\cite{Caola:2023wpj} (\texttt{-ifn}, requires \texttt{IFNPLUGIN}). The analysis can be run during the event generation (\texttt{pwhg\char`_main}), at the LHE level (\texttt{lhef\char`_analysis}) or after the parton shower (\texttt{main-PYTHIA8-lhef}). For the LHE-level analysis of the event files of a parallel run:
+{\tt
+\begin{lstlisting}[language=bash]
+  $ for ev in pwgevents-*.lhe; do echo $ev | ../lhef_analysis; done
+\end{lstlisting}
+}
+\noindent which produces one set of \texttt{.top} histograms per weight of the reweighting block.
+
+The analyses in the folder \texttt{analysis-yb2} (\texttt{MiNNLO}, \texttt{bjets}, \texttt{flavantikt}, \texttt{bbgamgam}, \texttt{PCI}, ...) are inherited from the $y_b^2$ code of Ref.\,\cite{Biello:2024pgo}; some of them require local paths to be adapted in the \texttt{Makefile}.
+
+For the parton shower with \PYTHIA{8}, the following flags are available in the input card:
+\lstset{basicstyle=\scriptsize, frame=single}
+{\tt
+  \begin{lstlisting}
+   py8tune       21   ! (default 14) tune for pythia8 (14 -> Monash2013 tune)
+   nohad          1   ! (default 1) if 1 switch off hadronisation
+   noqed          1   ! (default 1) if 1 switch off QED radiation in the shower
+   nompi          1   ! (default 1) if 1 switch off multi-parton interactions
+  \end{lstlisting}
+  }
+
+\bibliography{bbHyt2}
+\bibliographystyle{JHEP}
+
+\end{document}

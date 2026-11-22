@@ -1,0 +1,145 @@
+
+\providecommand{\href}[2]{#2}\begingroup\raggedright\begin{thebibliography}{10}
+
+\bibitem{bbHyt2:code}
+C.~Biello, ``{bbHyt2: the $y_t^2$ component of $b\bar bH$ production in the
+  four-flavour scheme at NLO+PS in POWHEG-BOX-RES}.'' in preparation, 2026.
+
+\bibitem{Manzoni:2023qaf}
+S.~Manzoni, E.~Mazzeo, J.~Mazzitelli, M.~Wiesemann and M.~Zaro, \emph{{Taming a
+  leading theoretical uncertainty in HH measurements via accurate simulations
+  for $b\bar{b}H$ production}},
+  \href{http://dx.doi.org/10.1007/JHEP09(2023)179}{\emph{JHEP} {\bfseries 09}
+  (2023) 179}, [\href{https://arxiv.org/abs/2307.09992}{{\ttfamily
+  2307.09992}}].
+
+\bibitem{Deutschmann:2018avk}
+N.~Deutschmann, F.~Maltoni, M.~Wiesemann and M.~Zaro, \emph{{Top-Yukawa
+  contributions to bbH production at the LHC}},
+  \href{http://dx.doi.org/10.1007/JHEP07(2019)054}{\emph{JHEP} {\bfseries 07}
+  (2019) 054}, [\href{https://arxiv.org/abs/1808.01660}{{\ttfamily
+  1808.01660}}].
+
+\bibitem{Biello:2024pgo}
+C.~Biello, J.~Mazzitelli, A.~Sankar, M.~Wiesemann and G.~Zanderighi,
+  \emph{{Higgs boson production in association with massive bottom quarks at
+  NNLO+PS}}, \href{http://dx.doi.org/10.1007/JHEP04(2025)088}{\emph{JHEP}
+  {\bfseries 04} (2025) 088},
+  [\href{https://arxiv.org/abs/2412.09510}{{\ttfamily 2412.09510}}].
+
+\bibitem{Denner:2017wsf}
+A.~Denner, J.-N. Lang and S.~Uccirati, \emph{{Recola2: REcursive Computation of
+  One-Loop Amplitudes 2}},
+  \href{http://dx.doi.org/10.1016/j.cpc.2017.11.013}{\emph{Comput. Phys.
+  Commun.} {\bfseries 224} (2018) 346--361},
+  [\href{https://arxiv.org/abs/1711.07388}{{\ttfamily 1711.07388}}].
+
+\bibitem{Denner:2016kdg}
+A.~Denner, S.~Dittmaier and L.~Hofer, \emph{{Collier: a fortran-based Complex
+  One-Loop LIbrary in Extended Regularizations}},
+  \href{http://dx.doi.org/10.1016/j.cpc.2016.10.013}{\emph{Comput. Phys.
+  Commun.} {\bfseries 212} (2017) 220--238},
+  [\href{https://arxiv.org/abs/1604.06792}{{\ttfamily 1604.06792}}].
+
+\bibitem{Mitov:2006xs}
+A.~Mitov and S.~Moch, \emph{{The Singular behavior of massive QCD amplitudes}},
+  \href{http://dx.doi.org/10.1088/1126-6708/2007/05/001}{\emph{JHEP} {\bfseries
+  05} (2007) 001}, [\href{https://arxiv.org/abs/hep-ph/0612149}{{\ttfamily
+  hep-ph/0612149}}].
+
+\bibitem{Penin:2005eh}
+A.~A. Penin, \emph{{Two-loop photonic corrections to massive Bhabha
+  scattering}},
+  \href{http://dx.doi.org/10.1016/j.nuclphysb.2005.11.019}{\emph{Nucl. Phys. B}
+  {\bfseries 734} (2006) 185--202},
+  [\href{https://arxiv.org/abs/hep-ph/0508127}{{\ttfamily hep-ph/0508127}}].
+
+\bibitem{Becher:2007cu}
+T.~Becher and K.~Melnikov, \emph{{Two-loop QED corrections to Bhabha
+  scattering}},
+  \href{http://dx.doi.org/10.1088/1126-6708/2007/06/084}{\emph{JHEP} {\bfseries
+  06} (2007) 084}, [\href{https://arxiv.org/abs/0704.3582}{{\ttfamily
+  0704.3582}}].
+
+\bibitem{ttHJ:inpreparation}
+C.~Biello, C.~Savoini, C.~Signorile-Signorile and M.~Wiesemann,
+  \emph{{Next-to-next-to-leading order event generation for $t \bar t H$
+  production with approximate two-loop amplitude}}, {\emph{in preparation}
+  (2026) }.
+
+\bibitem{Nason:2004rx}
+P.~Nason, \emph{{A New method for combining NLO QCD with shower Monte Carlo
+  algorithms}},
+  \href{http://dx.doi.org/10.1088/1126-6708/2004/11/040}{\emph{JHEP} {\bfseries
+  11} (2004) 040}, [\href{https://arxiv.org/abs/hep-ph/0409146}{{\ttfamily
+  hep-ph/0409146}}].
+
+\bibitem{Frixione:2007vw}
+S.~Frixione, P.~Nason and C.~Oleari, \emph{{Matching NLO QCD computations with
+  Parton Shower simulations: the POWHEG method}},
+  \href{http://dx.doi.org/10.1088/1126-6708/2007/11/070}{\emph{JHEP} {\bfseries
+  11} (2007) 070}, [\href{https://arxiv.org/abs/0709.2092}{{\ttfamily
+  0709.2092}}].
+
+\bibitem{Alioli:2010xd}
+S.~Alioli, P.~Nason, C.~Oleari and E.~Re, \emph{{A general framework for
+  implementing NLO calculations in shower Monte Carlo programs: the POWHEG
+  BOX}}, \href{http://dx.doi.org/10.1007/JHEP06(2010)043}{\emph{JHEP}
+  {\bfseries 06} (2010) 043},
+  [\href{https://arxiv.org/abs/1002.2581}{{\ttfamily 1002.2581}}].
+
+\bibitem{Jezo:2015aia}
+T.~Je\v{z}o and P.~Nason, \emph{{On the Treatment of Resonances in
+  Next-to-Leading Order Calculations Matched to a Parton Shower}},
+  \href{http://dx.doi.org/10.1007/JHEP12(2015)065}{\emph{JHEP} {\bfseries 12}
+  (2015) 065}, [\href{https://arxiv.org/abs/1509.09071}{{\ttfamily
+  1509.09071}}].
+
+\bibitem{Caola:2023wpj}
+F.~Caola, R.~Grabarczyk, M.~L. Hutt, G.~P. Salam, L.~Scyboz and J.~Thaler,
+  \emph{{Flavored jets with exact anti-kt kinematics and tests of infrared and
+  collinear safety}},
+  \href{http://dx.doi.org/10.1103/PhysRevD.108.094010}{\emph{Phys. Rev. D}
+  {\bfseries 108} (2023) 094010},
+  [\href{https://arxiv.org/abs/2306.07314}{{\ttfamily 2306.07314}}].
+
+\bibitem{Buckley:2014ana}
+A.~Buckley, J.~Ferrando, S.~Lloyd, K.~Nordström, B.~Page, M.~Rüfenacht,
+  M.~Schönherr and G.~Watt, \emph{{LHAPDF6: parton density access in the LHC
+  precision era}},
+  \href{http://dx.doi.org/10.1140/epjc/s10052-015-3318-8}{\emph{Eur. Phys. J.}
+  {\bfseries C75} (2015) 132},
+  [\href{https://arxiv.org/abs/1412.7420}{{\ttfamily 1412.7420}}].
+
+\bibitem{Cacciari:2011ma}
+M.~Cacciari, G.~P. Salam and G.~Soyez, \emph{{FastJet User Manual}},
+  \href{http://dx.doi.org/10.1140/epjc/s10052-012-1896-2}{\emph{Eur. Phys. J.
+  C} {\bfseries 72} (2012) 1896},
+  [\href{https://arxiv.org/abs/1111.6097}{{\ttfamily 1111.6097}}].
+
+\bibitem{Ball:2017nwa}
+{\scshape NNPDF} collaboration, R.~D. Ball et~al., \emph{{Parton distributions
+  from high-precision collider data}},
+  \href{http://dx.doi.org/10.1140/epjc/s10052-017-5199-5}{\emph{Eur. Phys. J.}
+  {\bfseries C77} (2017) 663},
+  [\href{https://arxiv.org/abs/1706.00428}{{\ttfamily 1706.00428}}].
+
+\bibitem{Sjostrand:2014zea}
+T.~Sjöstrand, S.~Ask, J.~R. Christiansen, R.~Corke, N.~Desai, P.~Ilten,
+  S.~Mrenna, S.~Prestel, C.~O. Rasmussen and P.~Z. Skands, \emph{{An
+  Introduction to PYTHIA 8.2}},
+  \href{http://dx.doi.org/10.1016/j.cpc.2015.01.024}{\emph{Comput. Phys.
+  Commun.} {\bfseries 191} (2015) 159--177},
+  [\href{https://arxiv.org/abs/1410.3012}{{\ttfamily 1410.3012}}].
+
+\bibitem{Alioli:2013nda}
+S.~Alioli et~al., \emph{{Update of the Binoth Les Houches Accord for a standard
+  interface between Monte Carlo tools and one-loop programs}},
+  \href{http://dx.doi.org/10.1016/j.cpc.2013.10.020}{\emph{Comput. Phys.
+  Commun.} {\bfseries 185} (2014) 560--571},
+  [\href{https://arxiv.org/abs/1308.3462}{{\ttfamily 1308.3462}}].
+
+\bibitem{bbHyt2NNLO:wip}
+C.~Biello et~al. work in progress.
+
+\end{thebibliography}\endgroup
