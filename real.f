@@ -8,8 +8,22 @@ c     Wrapper subroutine calling the Recola real-emission ME.
       real * 8, intent(in)  :: p(0:3,nlegrealexternal)
       integer,  intent(in)  :: rflav(nlegrealexternal)
       real * 8, intent(out) :: amp2
+      real * 8 powheginput
+      external powheginput
+      logical, save :: ini = .true., fulltheory = .false.
 
-      call recola_real(p,rflav,amp2)
+c     fulltheory 1: real emission of the full theory (one-loop
+c     amplitudes with the top-quark loop, exact in the top mass, from
+c     the engine through the provider library; see fulltheory.f)
+      if(ini) then
+         ini = .false.
+         fulltheory = powheginput("#fulltheory").eq.1
+      endif
+      if(fulltheory) then
+         call fulltheory_real(p,rflav,amp2)
+      else
+         call recola_real(p,rflav,amp2)
+      endif
 
       end
 

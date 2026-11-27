@@ -31,6 +31,22 @@ c but never closed ...
          par_fsrtinyy = 1d-12
       endif
 
+c     tinypars x (x > 0): technical cuts of the radiation phase space,
+c     csi and 1-|y| of the emitted parton above x (POWHEG default 1d-6,
+c     1d-5 for the final-state csi).  With fulltheory 1 use 1d-3: the
+c     subtracted real needs R to a relative accuracy much better than
+c     sqrt(csi (1-|y|)), which the one-loop 2->4 amplitudes do not have
+c     in the soft-collinear corner (one call there made 29% of the
+c     result of a seed, 2026-11-26)
+      if(powheginput("#tinypars").gt.0) then
+         par_isrtinycsi = powheginput("#tinypars")
+         par_isrtinyy = powheginput("#tinypars")
+         par_fsrtinycsi = powheginput("#tinypars")
+         par_fsrtinyy = powheginput("#tinypars")
+         write(*,*) ' technical cuts of the radiation phase space:',
+     $        par_isrtinycsi
+      endif
+
       call param_readin()
       call tophys()
 

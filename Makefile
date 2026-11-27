@@ -31,8 +31,13 @@ ANALYSIS:=$(strip $(ANALYSIS))
 #                   in particular) that the install prefix does not ship
 #                   but that recola.f needs.
 #
-RECOLALOCATION = $(HOME)/Packages/recola-heft-install
-RECOLASRC      = $(HOME)/Packages/recola2-collier-2.2.4/recola2-2.2.4
+# ?= : both can be given on the command line or in the environment.
+# PACKAGES is where Recola, LHAPDF, FastJet and Pythia8 are installed
+# (on Euler: $(HOME)/Munich/Packages since the reorganisation of the home
+# directory on 2026-11-20; it was $(HOME)/Packages before).
+PACKAGES       ?= $(HOME)/Munich/Packages
+RECOLALOCATION ?= $(PACKAGES)/recola-heft-install
+RECOLASRC      ?= $(PACKAGES)/src/recola2-collier-2.2.4/recola2-2.2.4
 #
 #######################################################################
 RECOLAMODULEDIR=$(RECOLALOCATION)/include
@@ -88,7 +93,7 @@ endif
 PWD=$(shell pwd)
 WDNAME=$(shell basename $(PWD))
 RESDIR=../
-VPATH=./:./analysis-MA:./analysis-yb2:$(POWHEG-BOX_tmp):$(RESDIR):$(OBJDIR)
+VPATH=./:./analysis-MA:./analysis-yb2:./analysis-yt2:$(POWHEG-BOX_tmp):$(RESDIR):$(OBJDIR)
 
 INCLUDE0=$(PWD)
 INCLUDE1=$(RESDIR)/include
@@ -102,19 +107,24 @@ ifeq ("$(PDF)","lhapdf")
 #     make LHAPDF_CONFIG=/path/to/bin/lhapdf-config
 LHAPDF_CONFIG?=$(shell which lhapdf-config 2>/dev/null)
 ifeq ($(LHAPDF_CONFIG),)
-LHAPDF_CONFIG=$(HOME)/Packages/lhapdf-install/bin/lhapdf-config
+LHAPDF_CONFIG=$(PACKAGES)/lhapdf-install/bin/lhapdf-config
 endif
 PDFPACK=lhapdf6if.o lhapdf6ifcc.o
 # NOTE: "lhapdf-config --cxxflags" returns only optimisation flags for
 # LHAPDF >= 6.5 (it gives "-O3", no -I), so the include directory has to
 # be taken from --incdir explicitly, otherwise lhapdf6ifcc.cc fails with
 #     fatal error: LHAPDF/LHAPDF.h: No such file or directory
-LHAPDFCXXFLAGS+= $(shell $(LHAPDF_CONFIG) --cxxflags) -I$(shell $(LHAPDF_CONFIG) --incdir)
-LIBSLHAPDF= -Wl,-rpath,$(shell $(LHAPDF_CONFIG) --libdir)  -L$(shell $(LHAPDF_CONFIG) --libdir) -lLHAPDF
+# The *-config scripts report the prefix they were installed to.  If the
+# installation has been moved since (as on Euler), that prefix no longer
+# exists: relocate replaces it by the directory the script is actually in.
+relocate = $(subst $(shell $(1) --prefix),$(abspath $(dir $(1))..),$(2))
+LHAPDFCXXFLAGS+= $(call relocate,$(LHAPDF_CONFIG),$(shell $(LHAPDF_CONFIG) --cxxflags) -I$(shell $(LHAPDF_CONFIG) --incdir))
+LHAPDFLIBDIR:=$(call relocate,$(LHAPDF_CONFIG),$(shell $(LHAPDF_CONFIG) --libdir))
+LIBSLHAPDF= -Wl,-rpath,$(LHAPDFLIBDIR)  -L$(LHAPDFLIBDIR) -lLHAPDF
 ifeq  ("$(STATIC)","-static")
 ## If LHAPDF has been compiled with gfortran and you want to link it statically, you have to include
 ## libgfortran as well. The same holds for libstdc++.
-## One possible solution is to use fastjet, since $(shell $(FASTJET_CONFIG) --libs --plugins ) $(STDCLIB)
+## One possible solution is to use fastjet, since $(call fjreloc,$(shell $(FASTJET_CONFIG) --libs --plugins )) $(STDCLIB)
 ## does perform this inclusion. The path has to be set by the user.
 # LIBGFORTRANPATH= #/usr/lib/gcc/x86_64-redhat-linux/4.1.2
 # LIBSTDCPP=/lib64
@@ -129,8 +139,12 @@ endif
 # Override with e.g.  make FASTJET_CONFIG=/path/to/bin/fastjet-config
 FASTJET_CONFIG?=$(shell which fastjet-config 2>/dev/null)
 ifeq ($(FASTJET_CONFIG),)
-FASTJET_CONFIG=$(HOME)/Packages/fastjet-install/bin/fastjet-config
+FASTJET_CONFIG=$(PACKAGES)/fastjet-install/bin/fastjet-config
 endif
+# as for LHAPDF: the prefix reported by fastjet-config may be stale
+FJOLDPREFIX:=$(shell $(FASTJET_CONFIG) --prefix)
+FJNEWPREFIX:=$(abspath $(dir $(FASTJET_CONFIG))..)
+fjreloc = $(subst $(FJOLDPREFIX),$(FJNEWPREFIX),$(1))
 
 #######################################################################
 #  IFNPlugin (fjcontrib) for the IFN b-jet definition of ANALYSIS=MA.
@@ -139,8 +153,8 @@ IFNPLUGIN =
 #######################################################################
 
 ifeq ("$(ANALYSIS)","MA")
-LIBSFASTJET += $(shell $(FASTJET_CONFIG) --libs --plugins ) $(STDCLIB)
-FJCXXFLAGS  += $(shell $(FASTJET_CONFIG) --cxxflags)
+LIBSFASTJET += $(call fjreloc,$(shell $(FASTJET_CONFIG) --libs --plugins )) $(STDCLIB)
+FJCXXFLAGS  += $(call fjreloc,$(shell $(FASTJET_CONFIG) --cxxflags))
 ifneq ($(strip $(IFNPLUGIN)),)
 FJCXXFLAGS  += -I$(IFNPLUGIN) -DHAVE_IFN
 LIBSFASTJET += -L$(IFNPLUGIN) -lIFNPlugin
@@ -152,8 +166,8 @@ ifeq ("$(ANALYSIS)","MiNNLO")
 ##To include Fastjet configuration uncomment the following lines.                                                                                                                                                    
 #FASTJET_CONFIG=$(shell which fastjet-config)  # set globally above
 #FASTJET_CONFIG=/u/asankar/Pkgs/fastjet/bin/fastjet-config
-LIBSFASTJET += $(shell $(FASTJET_CONFIG) --libs --plugins ) $(STDCLIB)
-FJCXXFLAGS+= $(shell $(FASTJET_CONFIG) --cxxflags)
+LIBSFASTJET += $(call fjreloc,$(shell $(FASTJET_CONFIG) --libs --plugins )) $(STDCLIB)
+FJCXXFLAGS+= $(call fjreloc,$(shell $(FASTJET_CONFIG) --cxxflags))
 PWHGANAL=pwhg_bookhist-multi.o pwhg_analysis-minnlo.o
 ## Also add required Fastjet drivers to PWHGANAL (examples are reported)                                                                                                                                             
 #PWHGANAL+= fastjetsisconewrap.o fastjetktwrap.o fastjetCDFMidPointwrap.o fastjetD0RunIIConewrap.o fastjetfortran.o                                                                                                  
@@ -164,8 +178,8 @@ ifeq ("$(ANALYSIS)","bjets")
 ##To include Fastjet configuration uncomment the following lines.                                                                                                                                                    
 #FASTJET_CONFIG=$(shell which fastjet-config)  # set globally above
 #FASTJET_CONFIG=/u/asankar/Pkgs/fastjet/bin/fastjet-config
-LIBSFASTJET += $(shell $(FASTJET_CONFIG) --libs --plugins ) $(STDCLIB)
-FJCXXFLAGS+= $(shell $(FASTJET_CONFIG) --cxxflags)
+LIBSFASTJET += $(call fjreloc,$(shell $(FASTJET_CONFIG) --libs --plugins )) $(STDCLIB)
+FJCXXFLAGS+= $(call fjreloc,$(shell $(FASTJET_CONFIG) --cxxflags))
 PWHGANAL=pwhg_bookhist-multi.o pwhg_analysis-bjets.o
 ## Also add required Fastjet drivers to PWHGANAL (examples are reported)                                                                                                                                             
 #PWHGANAL+= fastjetsisconewrap.o fastjetktwrap.o fastjetCDFMidPointwrap.o fastjetD0RunIIConewrap.o fastjetfortran.o                                                                                                  
@@ -176,8 +190,8 @@ ifeq ("$(ANALYSIS)","bbgamgam")
 ##To include Fastjet configuration uncomment the following lines.                                                                                                                                                    
 FASTJET_CONFIG=/u/asankar/Pkgs/fastjet/bin/fastjet-config
 ##FASTJET_CONFIG=$(shell which fastjet-config)  # set globally above
-LIBSFASTJET += $(shell $(FASTJET_CONFIG) --libs --plugins ) $(STDCLIB)
-FJCXXFLAGS+= $(shell $(FASTJET_CONFIG) --cxxflags)
+LIBSFASTJET += $(call fjreloc,$(shell $(FASTJET_CONFIG) --libs --plugins )) $(STDCLIB)
+FJCXXFLAGS+= $(call fjreloc,$(shell $(FASTJET_CONFIG) --cxxflags))
 PWHGANAL=pwhg_bookhist-multi.o pwhg_analysis-bbgamgam.o
 ## Also add required Fastjet drivers to PWHGANAL (examples are reported)                                                                                                                                             
 #PWHGANAL+= fastjetsisconewrap.o fastjetktwrap.o fastjetCDFMidPointwrap.o fastjetD0RunIIConewrap.o fastjetfortran.o                                                                                                  
@@ -187,11 +201,11 @@ else
 ifeq ("$(ANALYSIS)","flavantikt")
 ##To include Fastjet configuration uncomment the following lines.                                                                                                                                                    #FASTJET_CONFIG=$(shell which fastjet-config)  # set globally above
 #FASTJET_CONFIG=$(shell which fastjet-config)  # set globally above
-LIBSFASTJET += $(shell $(FASTJET_CONFIG) --libs --plugins ) $(STDCLIB)
+LIBSFASTJET += $(call fjreloc,$(shell $(FASTJET_CONFIG) --libs --plugins )) $(STDCLIB)
 LIBSFASTJET += -L/u/asankar/POWHEG-BOX-RES/MiNNLOPS_res/bbH4FS_local/IFNPlugin -lIFNPlugin
-FJCXXFLAGS += $(shell $(FASTJET_CONFIG) --cxxflags)
+FJCXXFLAGS += $(call fjreloc,$(shell $(FASTJET_CONFIG) --cxxflags))
 FJCXXFLAGS += -I/u/asankar/POWHEG-BOX-RES/MiNNLOPS_res/bbH4FS_local/IFNPlugin
-#FJCXXFLAGS+= $(shell $(FASTJET_CONFIG) --cxxflags)
+#FJCXXFLAGS+= $(call fjreloc,$(shell $(FASTJET_CONFIG) --cxxflags))
 PWHGANAL=pwhg_bookhist-multi.o pwhg_analysis-flavantikt.o
 ## Also add required Fastjet drivers to PWHGANAL (examples are reported)                                                                                                                                             
 #PWHGANAL+= fastjetsisconewrap.o fastjetktwrap.o fastjetCDFMidPointwrap.o fastjetD0RunIIConewrap.o fastjetfortran.o                                                                                                  
@@ -201,11 +215,11 @@ else
 ifeq ("$(ANALYSIS)","flavantikt-bbgamgam")
 ##To include Fastjet configuration uncomment the following lines.                                                                                                                                                    #FASTJET_CONFIG=$(shell which fastjet-config)  # set globally above
 #FASTJET_CONFIG=$(shell which fastjet-config)  # set globally above
-LIBSFASTJET += $(shell $(FASTJET_CONFIG) --libs --plugins ) $(STDCLIB)
+LIBSFASTJET += $(call fjreloc,$(shell $(FASTJET_CONFIG) --libs --plugins )) $(STDCLIB)
 LIBSFASTJET += -L/u/asankar/POWHEG-BOX-RES/MiNNLOPS_res/bbH4FS_local/IFNPlugin -lIFNPlugin
-FJCXXFLAGS += $(shell $(FASTJET_CONFIG) --cxxflags)
+FJCXXFLAGS += $(call fjreloc,$(shell $(FASTJET_CONFIG) --cxxflags))
 FJCXXFLAGS += -I/u/asankar/POWHEG-BOX-RES/MiNNLOPS_res/bbH4FS_local/IFNPlugin
-#FJCXXFLAGS+= $(shell $(FASTJET_CONFIG) --cxxflags)
+#FJCXXFLAGS+= $(call fjreloc,$(shell $(FASTJET_CONFIG) --cxxflags))
 PWHGANAL=pwhg_bookhist-multi.o pwhg_analysis-flavantikt-bbgamgam.o
 ## Also add required Fastjet drivers to PWHGANAL (examples are reported)                                                                                                                                             
 #PWHGANAL+= fastjetsisconewrap.o fastjetktwrap.o fastjetCDFMidPointwrap.o fastjetD0RunIIConewrap.o fastjetfortran.o                                                                                                  
@@ -216,8 +230,8 @@ else
 ifeq ("$(ANALYSIS)","PCI")
 
 #FASTJET_CONFIG=$(shell which fastjet-config)  # set globally above
-LIBSFASTJET += $(shell $(FASTJET_CONFIG) --libs --plugins ) $(STDCLIB)
-FJCXXFLAGS += $(shell $(FASTJET_CONFIG) --cxxflags)
+LIBSFASTJET += $(call fjreloc,$(shell $(FASTJET_CONFIG) --libs --plugins )) $(STDCLIB)
+FJCXXFLAGS += $(call fjreloc,$(shell $(FASTJET_CONFIG) --cxxflags))
 PWHGANAL=pwhg_bookhist-multi.o pwhg_analysis-PCI.o
 PWHGANAL+=  fastjetfortran.o
 
@@ -228,6 +242,32 @@ endif
 endif
 endif
 endif
+
+#######################################################################
+#  bb~H as a background to HH -> bb~ gam gam (analysis-yt2/, see the
+#  header of bbaa_common.f):
+#    ANALYSIS=bbaa     event level, photons from the shower
+#                      (main-PYTHIA8-lhef-gamgam, lhef_analysis)
+#    ANALYSIS=bbaa-fo  fixed order, filled at stage 2 (testplots 1),
+#                      H -> gam gam decayed inside the analysis
+#  The -IFN histograms need IFNPLUGIN (above), as for ANALYSIS=MA.
+#  To build next to the default executables without touching them:
+#    make ANALYSIS=bbaa-fo OBJ=obj-bbaa EXESUFFIX=_bbaa_fo pwhg_main_bbaa_fo
+ifneq ($(filter bbaa bbaa-fo,$(ANALYSIS)),)
+LIBSFASTJET += $(call fjreloc,$(shell $(FASTJET_CONFIG) --libs --plugins )) $(STDCLIB)
+FJCXXFLAGS  += $(call fjreloc,$(shell $(FASTJET_CONFIG) --cxxflags))
+ifneq ($(strip $(IFNPLUGIN)),)
+FJCXXFLAGS  += -I$(IFNPLUGIN) -DHAVE_IFN
+LIBSFASTJET += -L$(IFNPLUGIN) -lIFNPlugin
+endif
+PWHGANAL=pwhg_bookhist-multi.o pwhg_analysis-$(ANALYSIS).o bbaa_common.o
+PWHGANAL+= fastjetfortran.o ifn_stub.o
+endif
+#######################################################################
+
+# Appended to the names of the executables (empty by default), so that a
+# build with another ANALYSIS and OBJ does not overwrite the default ones.
+EXESUFFIX ?=
 
 LIBS+=-lz
 
@@ -262,13 +302,32 @@ FF+= $(RECFLAGS)
 USER+=recola.o
 endif
 
+# Full-theory matrix elements (key fulltheory 1, see fulltheory.f): the
+# provider library of the C++ engine integrand_bbH of the project
+# bbH_yt2_mt, built there with "make provider". It uses the COLLIER of
+# the Recola installation above, so it must precede RECOLALIB on the link
+# line. If the library is not there the generator is built with stand-ins
+# that stop the run when the key is used.
+BBHPROVIDER ?= $(HOME)/Zurich/bbH_yt2_mt/integrand_bbH/provider
+USER+=fulltheory.o
+ifneq ($(wildcard $(BBHPROVIDER)/libbbhprovider.a),)
+LIBBBHPROV=$(BBHPROVIDER)/libbbhprovider.a
+else
+LIBBBHPROV=
+USER+=bbhprov_stub.o
+endif
+
 
 
 # PYTHIA 8
 
-FJCXXFLAGS+=$(shell  pythia8-config --cxxflags)
-#LIBPYTHIA8=$(shell pythia8-config --ldflags) -ldl $(STDCLIB) #-llhapdfdummy
-LIBPYTHIA8= -L$(shell pythia8-config --libdir)  -L$(shell pythia8-config --libdir)/archive -lpythia8 -ldl $(STDCLIB) #-llhapdfdummy
+# Only the main-PYTHIA8-lhef targets need it; pwhg_main does not.  The
+# include and library directories are taken from the installation prefix
+# (pythia8-config is not on PATH on Euler and does not survive a move of
+# the installation).
+PYTHIA8_PREFIX ?= $(PACKAGES)/pythia8-install
+FJCXXFLAGS+= -I$(PYTHIA8_PREFIX)/include
+LIBPYTHIA8= -Wl,-rpath,$(PYTHIA8_PREFIX)/lib -L$(PYTHIA8_PREFIX)/lib -L$(PYTHIA8_PREFIX)/lib/archive -lpythia8 -ldl $(STDCLIB) #-llhapdfdummy
 
 
 PWHG=pwhg_main.o pwhg_init.o bbinit.o btilde.o lhefwrite.o		\
@@ -292,8 +351,8 @@ PWHG=pwhg_main.o pwhg_init.o bbinit.o btilde.o lhefwrite.o		\
 LIBDIRMG=$(OBJ)
 
 # target to generate LHEF output
-pwhg_main:check_recola $(PWHG)
-	$(FF) $(patsubst %,$(OBJ)/%,$(PWHG)) $(LIBS) $(RECOLALIB) $(LIBSFASTJET) $(STATIC) -o $@ $(STDCLIB)
+pwhg_main$(EXESUFFIX):check_recola $(PWHG)
+	$(FF) $(patsubst %,$(OBJ)/%,$(PWHG)) $(LIBS) $(LIBBBHPROV) $(RECOLALIB) $(LIBSFASTJET) $(STATIC) -o $@ $(STDCLIB)
 
 LHEF=lhef_analysis.o boostrot.o random.o locks.o cernroutines.o utils.o \
 	opencount.o powheginput.o $(PWHGANAL)   \
@@ -301,7 +360,7 @@ LHEF=lhef_analysis.o boostrot.o random.o locks.o cernroutines.o utils.o \
 	rwl_weightlists.o
 
 # target to analyze LHEF output
-lhef_analysis:$(LHEF)
+lhef_analysis$(EXESUFFIX):$(LHEF)
 	$(FF) $(patsubst %,$(OBJ)/%,$(LHEF)) $(LIBS) $(LIBSFASTJET) $(STATIC)  -o $@
 
 
@@ -332,10 +391,10 @@ PYTHIA8=main-PYTHIA8.o boostrot.o powheginput.o locks.o \
 	$(FPEOBJ) $(LIBZDUMMY) \
 	rwl_weightlists.o
 
-main-PYTHIA8-lhef: $(PYTHIA8) pythia8F77.o
+main-PYTHIA8-lhef$(EXESUFFIX): $(PYTHIA8) pythia8F77.o
 	$(FF) $(patsubst %,$(OBJ)/%,$(PYTHIA8) pythia8F77.o ) $(LIBSFASTJET) $(LIBPYTHIA8) $(STATIC) $(LIBS) -o $@
 
-main-PYTHIA8-lhef-gamgam: $(PYTHIA8) pythia8F77-gamgam.o
+main-PYTHIA8-lhef-gamgam$(EXESUFFIX): $(PYTHIA8) pythia8F77-gamgam.o
 	$(FF) $(patsubst %,$(OBJ)/%,$(PYTHIA8) pythia8F77-gamgam.o ) $(LIBSFASTJET) $(LIBPYTHIA8) $(STATIC) $(LIBS) -o $@
 
 
@@ -387,3 +446,6 @@ init_processes.o: recola.o
 Born.o: recola.o
 virtual.o: recola.o
 real.o: recola.o
+
+# --- bbaa analyses: shared include file (not in $(INCLUDE)) ------------
+pwhg_analysis-bbaa.o pwhg_analysis-bbaa-fo.o bbaa_common.o: analysis-yt2/bbaa_common.h

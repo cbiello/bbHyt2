@@ -102,7 +102,7 @@ Validation
   virtual: IR double poles           gg -6.000, qqbar -8/3, to 2e-6
   virtual: UV finiteness             independent of DeltaUV
   full setup vs 2307.09992           LO, NLO agreement
-Massification (MAapprox) and virtinborn
+Massification (MAapprox) and virtinBorn
 ---------------------------------------
 MAapprox 1 registers, next to the massive processes, the massless image
 of each Born channel, g g / q q~ -> H s s~ (d d~ for an s s~ initial
@@ -118,10 +118,17 @@ MiNNLOPS_res/ttH_NLO, setvirtual then
          V(muR) = V(Q) + c1 L + c2 L^2/2 + n b0 L B ,  L = log(muR^2/Q^2)
      plus the change of the HEFT Wilson log (wilsonlog).
 
-virtinborn 1 puts the virtual in place of the Born, so a stage 1-4 run
+virtinBorn 1 puts the virtual in place of the Born, so a stage 1-4 run
 integrates the one-loop contribution alone; run it once with
 MAapprox 0 (exact) and once with MAapprox 1, and vary etascfact for the
 scale ambiguity of the approximation. Use bornonly 1 + LOevents 1.
+The key is virtinBorn (capital B; the old spelling with a small b stops
+the run). It acts only together with bornonly 1; without it the flag is ignored and a warning is printed (in
+an NLO run the Born also enters the subtraction terms and the Sudakov).
+The number that is integrated is setvirtual * alphas/(2 pi), the finite
+part of the virtual in the POWHEG convention, in the Born phase space.
+Do not reuse a run directory of a run without the flag: delete
+sigborn_equiv* and the pwg*grid*.dat files first.
 
 Checks against the exact amplitude
   MAflowcheck 1: exact V(Q) run to muR vs exact V(muR) -- agree to
@@ -138,3 +145,194 @@ common pwhg_MAeta.h), as in ttH_NLO. Stage 4 adds e.g.
 The exact virtual is eta independent.
 
 See ma-test/RESULT.txt for the pointwise validation of F1.
+
+
+FULL THEORY (key fulltheory), added 2026-11-24
+----------------------------------------------
+fulltheory 1 (with bornonly 1) replaces the HEFT Born of Recola by the
+loop-induced Born of the full theory: |one-loop amplitude|^2 with the
+top-quark loop, exact in the top mass. The amplitudes come from the C++
+engine integrand_bbH of the project bbH_yt2_mt through its provider
+library (Makefile: BBHPROVIDER, default
+$(HOME)/Zurich/bbH_yt2_mt/integrand_bbH/provider; build it there with
+"make provider"). Without the library pwhg_main is built with stand-ins
+(bbhprov_stub.f) and stops if the key is used. Files: fulltheory.f,
+Born.f (setborn), pwhg_fullth.h, rwl_setup_param_weights_user.f.
+
+  bornonly 1, fulltheory 1
+      full-theory Born. One-loop tensor integrals from COLLIER, about
+      3 ms per phase-space point. Inputs from POWHEG: tmass, bmass,
+      hmass, alphas(muR), v = (sqrt(2) ph_gfermi)^(-1/2) (the v of
+      Recola's HEFT model here). bornjk and bmunu are zero; colour
+      flows of the events are those of the HEFT amplitudes.
+      Benchmark card of 2307.09992: 297.6(2.7) fb, HEFT 282.7(2.5) fb.
+  fulltheorycheck N
+      for the first N calls print the HEFT Born of the engine next to
+      the one of Recola (the ratio must be 1.0000000000) and the
+      full/HEFT ratio.
+  fulltheorybench 1  [fulltheorybench_as, fulltheorybench_mu]
+      print Born and virtual of Recola and the Born of the engine at
+      the two reference points of the bbH_yt2_mt notes, then stop
+      (used to fix the conversion of conventions).
+  fulltheory 1   (no bornonly: NLO run, added 2026-11-26)
+      Born with colour and spin correlations and REAL EMISSION of the
+      full theory (one-loop amplitudes g g -> b bbar H g, q qbar ->
+      b bbar H g, q g -> b bbar H q and crossed channels, top loops
+      with three to five propagators, exact in the top mass; real.f
+      calls fulltheory_real, Born.f calls fulltheory_born_corr). The
+      virtual is the HEFT virtual of Recola times B_full/B_HEFT
+      (virtual.f; setvirtual_heft is the plain HEFT one), which the
+      stage-2 run below found within 0.06(6) B of the two-loop virtual.
+      Checks: real amplitudes = Recola SM model to 14 digits (three
+      channels, engine side); with fulltheorycheck N the HEFT Born,
+      B_jk, B^mu^nu and real of the engine equal Recola's to all
+      digits; softtest 1 / colltest 1 with the full theory: all soft,
+      initial-state collinear and soft-collinear sequences converge
+      (|ratio-1| < 7e-6 soft, < 2e-6 collinear at the last step).
+      Cost: 0.10 s per g g -> g point, 10 ms for the quark channels.
+      fulltheoryrealdebug x : points with R_full/R_HEFT > x -> fort.79.
+      STABILITY of the real (2026-11-26): the provider checks every
+      one-loop evaluation (error flag and accuracy estimate of COLLIER,
+      finite positive value; COLLIER can no longer stop the run) and
+      rescues a failing point with R_HEFT(p) x [R_full/R_HEFT](p'),
+      p' = the point with xi and 1-|y| of the emitted parton raised.
+      Needed only where the parton is soft AND collinear (xi < 5e-4
+      with 1-|y| < 2e-3: the pentagon reduction fails at 4% of such
+      points, a few values absurd); rescued and sane raw values agree
+      to 5e-5 (median). Environment: BBH_REAL_TOL (1e-3),
+      BBH_REAL_RESCUE=0, BBH_REAL_VERBOSE=1; a summary line
+      ' bbhprov_real: ...' is printed at the end of the run.
+      MOMENTUM OF THE EMITTED PARTON (2026-11-27): the diagram files
+      of the engine have p6 eliminated by momentum conservation, and
+      POWHEG's momenta conserve momentum only to 1e-11 ... 6e-8 GeV. A
+      gluon of 1e-6 ... 1e-4 GeV was therefore seen per cents off, the
+      real did not match the counterterms, and one call carried 0.28 pb
+      of one seed (1019 +- 281 fb). Fixed in two places: the provider
+      lets the Higgs momentum absorb the difference (BBH_REAL_FIXMOM=0
+      switches it off), and fulltheory_real returns
+        R_HEFT(Recola) x R_full(engine)/R_HEFT(engine)
+      (fulltheoryrealratio 0: the engine value). Debugging keys:
+        btildedebug 1      every call of btilde with its Born, virtual,
+                           collinear, real parts on unit 77 (one seed
+                           per directory)
+        ftrealonlycall N   real of the full theory only in call N
+                           (HEFT elsewhere, same random numbers): one
+                           call of a run replayed in minutes; its real
+                           points go to unit 79
+      NLO RESULT (benchmark card, wilsonlog 0, 16 seeds, stage 2 with
+      20000 calls, virtual = HEFT x B_full/B_HEFT):
+        full theory 757.5 +- 10.4 fb (btilde 718.3, remnant 39.2)
+        HEFT        726.6 +- 12.9 fb (btilde 682.2, remnant 44.4)
+        ratio 1.043 +- 0.006 (same seeds); LO ratio 1.053.
+      1.09e7 real evaluations in stage 2: 0.026% failed the checks,
+      2806 of 2811 rescued. The two-loop virtual is not included
+      (+25 +- 23 fb for g g, -0.56 +- 0.03 fb for q qbar on top of the
+      rescaled HEFT virtual).
+      NLO integration: use the parallel-stage mode (parallelstage 1
+      with xgriditeration 1, 2; then parallelstage 2), one core per
+      seed: a btilde call costs about 0.2 s, so a single-seed run with
+      both stages does not fit in a 4 h job.
+      ftcv_qqboost, ftcv_ggscale: factors on the selection probability
+      of q qbar and g g two-loop points (stage-2 virtual, below).
+  bornonly 1, fulltheory 1, virtinBorn 1
+      the TWO-LOOP virtual of the full theory (times alphas/2pi) in
+      place of the Born, in the conventions of setvirtual (Nf4 alpha_s,
+      (4pi)^eps/Gamma(1-eps)). Every phase-space point is a Monte Carlo
+      integration over the loop momenta done by the programs of the
+      engine (CPU hours; environment BBH_VIRT_WORKDIR, BBH_VIRT_LEVEL,
+      BBH_VIRT_THREADS, BBH_VIRT_STRICT, see src/provider.cpp there).
+      Do NOT integrate over phase space with it alone. Use the
+      control-variate estimator (next key) or the reweighting:
+  bornonly 1, fulltheory 1, virtinBorn 1, fulltheorycv 1   (numevts 0)
+      STAGE-2 INTEGRATION of the two-loop virtual. The integrand is
+        V_cv + xi/p (V_full - V_cv),   V_cv = V_HEFT(Recola) B_full/B_HEFT,
+      xi = 1 with probability p (else 0), p proportional to the
+      contribution of the call to the Born cross section; V_full (CPU
+      hours) is computed only where xi = 1. Unbiased for any p. Keys:
+        ftcv_ntarget  two-loop points per seed, expected (default 4)
+        ftcv_sigref   Born cross section in pb used in p (default 0.3)
+        ftcv_debug 1  one line per call on unit 78 (fort.78)
+        ftcv_test 1/2 test without the two-loop amplitude (1: V_full =
+                      1.25 V_cv at the selected points; 2: V_cv alone)
+      EFFICIENT WAY (2026-11-26): pipeline/cv_run.py of the engine,
+        cv_run.py setup <dir> --card powheg.input --pwhg pwhg_main
+        cv_run.py run <dir>
+      three passes: (A) the seeds on one core each with
+      BBH_VIRT_MODE=collect only list the two-loop points, (B) one job
+      per point, all at once, (C) the seeds again with
+      BBH_VIRT_MODE=read. No idle cores, wall time = slowest point.
+      Stage 1 (grid) sees V_cv alone; run stage 1 and stage 2 in the
+      same job, use-old-grid 0, one directory per seed, wilsonlog 0,
+      BBH_VIRT_LEVEL=2 BBH_VIRT_AUTO=1 BBH_VIRT_STRICT=1 and a common
+      BBH_VIRT_WORKDIR. A job that hits the time limit is resubmitted
+      unchanged: xi is a hash of the point and the finished points are
+      in the work directory. Uses our copy of btilde.f (it exports the
+      weight of the integrator).
+      DO NOT start stage 2 from a stored pwgxgrid-btl.dat with
+      use-old-grid 1: loadxgridsn regrids a second time the grid of a
+      single run and spoils the importance sampling (seen: 19% error
+      instead of 1.6% with the same number of calls).
+      Test (ftcv_test, one seed, 294 points): 0.5970(118) pb against
+      0.4788(77) pb for V_cv alone, ratio 1.247 (exact 1.25).
+      RUN of 2026-11-25/26 (benchmark card, 16 seeds in
+      integrand_bbH/results/scratch/bbhyt2_cv_run of bbH_yt2_mt, stage 1
+      2x10^4 calls, stage 2 4x10^4 calls, ftcv_ntarget 2, 41 two-loop
+      points, 20-50 minutes on 48 cores each, hours for |cos th_H| > 0.99):
+      RESULT, 16 seeds (26 jobs of 48 cores, 2900 core hours; all loop
+      integrations made by these jobs, work directory empty at the start):
+        sigma_V = 531 +- 28 fb (5.3%)  [mean of the stage-2 totals of POWHEG]
+        sigma_V/sigma_LO = 1.72 +- 0.08 with sigma_LO from the same calls
+        (control variate alone 1.64; reweighting of 32 LO events 1.71(12);
+        HEFT 1.614). Full theory minus rescaled HEFT at the 41 points:
+        +0.06 +- 0.06 in units of the LO weight, chi2 = 40 for 41.
+      q qbar channel (0.5% of sigma_LO, not drawn above) sampled in a
+      second run with the same seeds, ftcv_ggscale 0, ftcv_qqboost 70:
+      10 points, correction -0.5 +- 0.2 fb, i.e. sigma_V = 530(28) fb.
+      Repeated on 2026-11-27 with ftcv_qqboost 3000 (541 points of the
+      same 16 seeds, 1740 core hours; cv_run.py run <dir> --only 16
+      --force-level 2 --pack 24 --pthreads 8, combination with
+      pipeline/cv_qq.py): correction -0.56 +- 0.03 fb. Seeds 17-32
+      (509 points) are collected in bbhyt2_cv_qq2 and not computed.
+      No independent check of the two-loop amplitude itself yet.
+      Combination: pipeline/cv_final.py <run directory> of integrand_bbH.
+      The LO phase-space weights are heavy-tailed (very forward Higgs at
+      sqrt(s) ~ 1 TeV: one call carried 29% of sigma_LO of a seed); quote
+      ratios with the Born of the same calls (ftcv_debug 1 dumps).
+      The driver refines noisy loop sectors by itself (--refine); a seed
+      is then simply run again in its directory.
+  weight key virtinBorn=1 (reweighting list, <weight id='V'> virtinBorn=1 </weight>)
+      sets virtinBorn for that weight only (HEFT or full theory). On a
+      file of Born events (bornonly 1, LOevents 1) the ratio of this
+      weight to the Born weight, averaged over the events, is
+      sigma_V/sigma_LO. Checked in HEFT: 1.5796(25) from 6000 events
+      against 1.578(22) from the two integrations. With fulltheory 1
+      only the initial state of the event is computed.
+      STATUS of the full theory (2026-11-25): the chain runs. Use the
+      provider with BBH_VIRT_LEVEL=2 and BBH_VIRT_AUTO=1 (method,
+      statistics and number of seeds of the loop integrations chosen
+      from the kinematics, including the very forward events). Result
+      of the reweighting run (rwl_add 1, weight virtinBorn=1) of 32
+      unweighted LO events of the benchmark card, weights written by
+      POWHEG:
+        inclusive:  sigma_V/sigma_LO = 1.71 +- 0.12  (sigma_V = 509(36) fb
+                    with sigma_LO = 297.6 fb); full/HEFT on the same
+                    events 1.03 +- 0.05 (HEFT with wilsonlog 0);
+        |cos theta_H| < 0.99 (partonic c.m. frame; 87% of sigma_LO):
+                    1.65 +- 0.10, 25-50 minutes on 48 cores per event;
+        |cos theta_H| >= 0.99 (13%): 2.09 +- 0.59, four to five times
+                    the cost per event.
+      To reweight an existing event file: one directory per seed with
+      pwgevents.lhe, pwgfullgrid-btl.dat (a copy of pwggrid-btl-XXXX.dat
+      of that seed), use-old-grid 1, rwl_add 1 and the new weight; the
+      phase-space points are then regenerated exactly.
+      The term wilsonlog is NOT part of the full theory: its scale
+      dependence is that of the HEFT virtual with wilsonlog 0 to 3e-4
+      (see the notes); wilsonlog 0 is the consistent choice with
+      Recola's Nf4 scheme.
+      See the notes of bbH_yt2_mt, section "Interface to
+      POWHEG-BOX-RES" (two defects of the engine were found and removed
+      with these runs).
+      Note: with manyseeds and several seeds running at the same time
+      in one directory the event sequence is not reproducible (each
+      job reads the upper-bound files of the other seeds).
+

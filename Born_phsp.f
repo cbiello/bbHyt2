@@ -55,9 +55,81 @@ c generate Born phase space from resoance information
       end
 
       subroutine born_suppression(fact)
+c     bornsuppfact > 0: the Born phase space is sampled with the
+c     density  B x fact, fact close to one in a window around the
+c     b bbar gamma gamma selection of analysis-yt2 (two central b
+c     quarks with transverse momentum, m_bb around the Higgs mass)
+c     and small outside; the window is wider than the cuts of the
+c     analysis.  The fixed-order histograms of stage 2 and the events
+c     (weight 1/fact) remain those of the full phase space; the total
+c     printed by the integration is the suppressed one.
+c        fact = fmin + (1-fmin) * product over b, bbar of
+c                 [pt^2/(pt^2+pt0^2)]^2 / (1+(y/y0)^8)
+c               * m^6/(m^6+mlo^6) * mhi^6/(mhi^6+m^6)
+c     keys (defaults): bbaasupp_ptb (15 GeV), bbaasupp_yb (3),
+c     bbaasupp_mlo (55 GeV), bbaasupp_mhi (200 GeV), bbaasupp_min (0.01)
       implicit none
+      include 'nlegborn.h'
+      include 'pwhg_kn.h'
       real * 8 fact
-      fact=1d0
+      real * 8 powheginput
+      external powheginput
+      logical, save :: ini=.true., active=.false.
+      real * 8, save :: pt0,y0,xmlo,xmhi,fmin,xn
+      real * 8 pt2,y,xm2,f
+      integer j
+      if(ini) then
+         ini = .false.
+         active = powheginput("#bornsuppfact").gt.0d0
+         pt0 = powheginput("#bbaasupp_ptb")
+         if(pt0.le.0d0) pt0 = 15d0
+         y0 = powheginput("#bbaasupp_yb")
+         if(y0.le.0d0) y0 = 3d0
+         xmlo = powheginput("#bbaasupp_mlo")
+         if(xmlo.le.0d0) xmlo = 55d0
+         xmhi = powheginput("#bbaasupp_mhi")
+         if(xmhi.le.0d0) xmhi = 200d0
+         fmin = powheginput("#bbaasupp_min")
+         if(fmin.lt.0d0) fmin = 0.01d0
+c        bbaasupp_n > 0: steep edges (runs at Born kinematics, where
+c        the window can follow the cuts of the analysis),
+c          fact = fmin + (1-fmin) * prod_b 1/(1+(pt0/pt)^n)
+c                 /(1+(|y|/y0)^n) * 1/(1+(mlo/m)^n) * 1/(1+(m/mhi)^n)
+         xn = powheginput("#bbaasupp_n")
+         if(active.and.xn.gt.0d0) write(*,*)
+     $        ' born_suppression: steep form, n =',xn
+         if(active) write(*,'(a,5f9.3)')
+     $        ' born_suppression: window around the bb gamma gamma'//
+     $        ' selection; pt0, y0, mlo, mhi, fmin =',
+     $        pt0,y0,xmlo,xmhi,fmin
+      endif
+      fact = 1d0
+      if(.not.active) return
+      f = 1d0
+c     legs 4 and 5: b and bbar (Born flavour structures i1 i2 H b bbar)
+      do j=4,5
+         pt2 = kn_pborn(1,j)**2+kn_pborn(2,j)**2
+         y = 0.5d0*log((kn_pborn(0,j)+kn_pborn(3,j))
+     $        /(kn_pborn(0,j)-kn_pborn(3,j)))
+         f = f*(pt2/(pt2+pt0**2))**2/(1d0+(y/y0)**8)
+      enddo
+      xm2 = (kn_pborn(0,4)+kn_pborn(0,5))**2
+     $     -(kn_pborn(1,4)+kn_pborn(1,5))**2
+     $     -(kn_pborn(2,4)+kn_pborn(2,5))**2
+     $     -(kn_pborn(3,4)+kn_pborn(3,5))**2
+      f = f*xm2**3/(xm2**3+xmlo**6)*xmhi**6/(xmhi**6+xm2**3)
+      if(xn.gt.0d0) then
+         f = 1d0
+         do j=4,5
+            pt2 = kn_pborn(1,j)**2+kn_pborn(2,j)**2
+            y = 0.5d0*log((kn_pborn(0,j)+kn_pborn(3,j))
+     $           /(kn_pborn(0,j)-kn_pborn(3,j)))
+            f = f/(1d0+(pt0**2/max(pt2,1d-20))**(xn/2))
+     $           /(1d0+(abs(y)/y0)**xn)
+         enddo
+         f = f/(1d0+(xmlo**2/xm2)**(xn/2))/(1d0+(xm2/xmhi**2)**(xn/2))
+      endif
+      fact = fmin+(1d0-fmin)*f
       end
 
       subroutine rmn_suppression(fact)

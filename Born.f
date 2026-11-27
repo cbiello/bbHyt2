@@ -8,6 +8,10 @@ c     (bbH4FS) is needed here.
       include 'nlegborn.h'
       include 'pwhg_st.h'
       include 'pwhg_math.h'
+      include 'pwhg_flg.h'
+      include 'pwhg_flst.h'
+      include 'pwhg_rwl.h'
+      include 'pwhg_fullth.h'
 
       integer, parameter :: nlegs=nlegbornexternal
       real * 8, intent(in)  :: p(0:3,nlegs)
@@ -17,18 +21,149 @@ c     (bbH4FS) is needed here.
       real * 8, intent(out) :: bmunu(0:3,0:3,nlegs)
       real * 8 powheginput
       external powheginput
+      logical virtnow
+      logical, save :: ini = .true., virtinBorn = .false.,
+     $     madebug = .false., fulltheory = .false.,
+     $     fulltheorycv = .false.
 
-c     virtinborn 1 : put the VIRTUAL in place of the Born, so that a
-c     stage 1-4 run integrates the one-loop contribution alone. The
-c     virtual that comes back is the exact one (MAapprox 0) or the
+c     virtinBorn 1 together with bornonly 1: the VIRTUAL of
+c     virtual.f is returned in place of the Born, multiplied by
+c     alphas/(2 pi), the factor that POWHEG applies to setvirtual. A
+c     Born-only run then integrates the one-loop contribution alone,
+c     in the Born phase space (use LOevents 1 as well).
+c     The virtual that comes back is the exact one (MAapprox 0) or the
 c     massified one (MAapprox 1); running the two jobs and comparing
 c     them, and varying etascfact inside MAapprox, is what the
 c     uncertainty estimate is built from.
-      if(powheginput("#virtinborn").eq.1) then
+c     The key is case sensitive, like all keys of powheg.input. The
+c     old spelling with a small b is not accepted any more: a card that
+c     still has it stops the run, so that it cannot silently produce
+c     the plain Born.
+c     Without bornonly the flag is IGNORED (with a warning): in an NLO
+c     run the Born also enters the subtraction terms, the soft-virtual
+c     term and the Sudakov, where the virtual must not replace it.
+c     Since bornjk and bmunu are set to zero, and the equivalent
+c     flavour structures are found by calling this routine, a run
+c     directory must not mix runs with and without the flag (delete
+c     sigborn_equiv* and the grids when switching).
+      if(ini) then
+         ini = .false.
+         virtinBorn = powheginput("#virtinBorn").eq.1
+c        the old key: all lower case
+         if(powheginput("#virtin"//"born").ne.-1d6) then
+            write(*,*) '*****************************************'
+            write(*,*) ' setborn: the key virtin'//'born has been'
+            write(*,*) ' renamed virtinBorn (capital B). Change it'
+            write(*,*) ' in powheg.input. Exiting ...'
+            write(*,*) '*****************************************'
+            call exit(-1)
+         endif
+         if(virtinBorn .and. .not.flg_bornonly) then
+            write(*,*) '*****************************************'
+            write(*,*) ' setborn: virtinBorn 1 needs bornonly 1.'
+            write(*,*) ' bornonly is off: virtinBorn is IGNORED,'
+            write(*,*) ' the Born is the Born.'
+            write(*,*) '*****************************************'
+            virtinBorn = .false.
+         endif
+         if(virtinBorn) then
+            write(*,*) '*****************************************'
+            write(*,*) ' setborn: virtinBorn 1 and bornonly 1:'
+            write(*,*) ' the VIRTUAL (times alphas/2pi) replaces'
+            write(*,*) ' the Born.'
+            write(*,*) '*****************************************'
+         endif
+         madebug = powheginput("#MAdebug").eq.1
+c        fulltheory 1 together with bornonly 1: the Born is the
+c        loop-induced one of the full theory (top-quark loop, exact
+c        top-mass dependence), see fulltheory.f, instead of the HEFT
+c        tree-level Born of Recola. The real and the virtual of the
+c        full theory are not available, hence the key is refused
+c        without bornonly. bornjk and bmunu are set to zero (a
+c        Born-only integration does not use them); the colour flows of
+c        the events are still chosen with the HEFT amplitudes. As for
+c        virtinBorn, do not mix runs with and without the key in one
+c        run directory.
+c        fulltheory 1 without bornonly: NLO run with the Born (colour
+c        and spin correlated) and the real emission of the full theory.
+c        fulltheory 1 with virtinBorn 1 (and bornonly 1): the two-loop
+c        virtual of the full theory in place of the Born, the
+c        counterpart of the HEFT run with virtinBorn 1.
+         if(powheginput("#fulltheorybench").eq.1) call fulltheory_bench
+         fulltheory = powheginput("#fulltheory").eq.1
+         fulltheorycv = powheginput("#fulltheorycv").eq.1
+         if(fulltheory .and. .not.flg_bornonly) then
+            write(*,*) '*****************************************'
+            write(*,*) ' setborn: fulltheory 1 without bornonly:'
+            write(*,*) ' Born (with colour and spin correlations)'
+            write(*,*) ' and real emission of the FULL THEORY; the'
+            write(*,*) ' virtual is the HEFT one rescaled with'
+            write(*,*) ' B_full/B_HEFT (see virtual.f).'
+            write(*,*) '*****************************************'
+         endif
+         if(fulltheory .and. virtinBorn) then
+            write(*,*) '*****************************************'
+            write(*,*) ' setborn: fulltheory 1 and virtinBorn 1:'
+            write(*,*) ' the TWO-LOOP VIRTUAL of the full theory'
+            write(*,*) ' (times alphas/2pi) replaces the Born.'
+            write(*,*) ' Every new phase-space point costs CPU'
+            write(*,*) ' hours: see fulltheory.f.'
+            write(*,*) '*****************************************'
+         endif
+      endif
+c     a weight of the reweighting can set virtinBorn (key virtinBorn
+c     of the weight, see rwl_setup_param_weights_user.f)
+      virtnow = virtinBorn
+      if(ft_virtinborn.ge.0) then
+         virtnow = ft_virtinborn.eq.1
+         if(virtnow .and. .not.flg_bornonly) then
+            write(*,*) ' setborn: a weight with virtinBorn=1 needs'
+            write(*,*) ' bornonly 1. Exiting ...'
+            call exit(-1)
+         endif
+      endif
+      if(fulltheory .and. .not.flg_bornonly) then
+c        NLO run in the full theory: Born with its colour and spin
+c        correlations (subtraction terms, soft-virtual term)
+         call fulltheory_born_corr(p,bflav,born,bornjk,bmunu)
+         return
+      endif
+      if(fulltheory) then
+         if(virtnow) then
+c           two-loop virtual of the full theory, POWHEG conventions.
+c           In a reweighting only the weight of the flavour structure
+c           of the event (rwl_index) is used: the other initial states
+c           (gg, q qbar, qbar q) are not computed, a point costs CPU
+c           hours.
+            if(ft_virtinborn.eq.1) then
+               if(sign(1,bflav(1))*min(1,abs(bflav(1))).ne.
+     $              sign(1,flst_born(1,rwl_index))
+     $              *min(1,abs(flst_born(1,rwl_index)))) then
+                  born = 0d0
+                  bornjk = 0d0
+                  bmunu  = 0d0
+                  return
+               endif
+            endif
+            if(fulltheorycv .and. ft_virtinborn.lt.0) then
+c              phase-space integration: control-variate estimator
+               call fulltheory_virtual_cv(p,bflav,born)
+            else
+               call fulltheory_virtual(p,bflav,born)
+            endif
+            born = born*st_alpha/(2d0*pi)
+         else
+            call fulltheory_born(p,bflav,born)
+         endif
+         bornjk = 0d0
+         bmunu  = 0d0
+         return
+      endif
+      if(virtnow) then
          call setvirtual(p,bflav,born)
          born = born*st_alpha/(2d0*pi)
 c        MAdebug 1 : dump pT_b, pT_bbar, m_bb and the weight to fort.77
-         if(powheginput("#MAdebug").eq.1) write(77,'(2i4,4e16.8)')
+         if(madebug) write(77,'(2i4,4e16.8)')
      $        bflav(1),bflav(2),dsqrt(p(1,4)**2+p(2,4)**2),
      $        dsqrt(p(1,5)**2+p(2,5)**2),
      $        dsqrt((p(0,4)+p(0,5))**2-(p(1,4)+p(1,5))**2

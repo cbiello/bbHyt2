@@ -1,4 +1,48 @@
       subroutine setvirtual(p,vflav,virtual)
+c     Virtual correction. HEFT (default): the Recola one-loop amplitude,
+c     setvirtual_heft. With  fulltheory 1  in an NLO run (no bornonly;
+c     Born and real emission of the full theory, see fulltheory.f) the
+c     two-loop virtual of the full theory cannot be evaluated at every
+c     point: the HEFT virtual rescaled with B_full/B_HEFT is returned
+c     (fulltheory_virtual_resc; the stage-2 run of 2026-11 found the
+c     full theory within 5% of it, 0.06 +- 0.06 in units of the Born).
+      implicit none
+      include 'nlegborn.h'
+      integer, parameter :: nlegs=nlegbornexternal
+      real * 8, intent(in)  :: p(0:3,nlegs)
+      integer,  intent(in)  :: vflav(nlegs)
+      real * 8, intent(out) :: virtual
+      real * 8 powheginput
+      external powheginput
+      logical, save :: ini = .true., fulltheory = .false.,
+     $     virtzero = .false.
+      if(ini) then
+         ini = .false.
+         fulltheory = powheginput("#fulltheory").eq.1
+c        ftvirtzero 1: the finite virtual is set to zero. The run is
+c        then "Born + regulated real" (Born, soft-virtual terms of the
+c        subtraction, collinear remnants, real emission), common to the
+c        NLO with the rescaled and with the exact virtual; the finite
+c        virtual is integrated separately (bornonly 1, virtinBorn 1).
+         virtzero = powheginput("#ftvirtzero").eq.1
+         if(virtzero) then
+            write(*,*) '*****************************************'
+            write(*,*) ' setvirtual: ftvirtzero 1, the FINITE VIRTUAL'
+            write(*,*) ' IS SET TO ZERO (Born + regulated real only)'
+            write(*,*) '*****************************************'
+         endif
+      endif
+      if(virtzero) then
+         virtual = 0d0
+      elseif(fulltheory) then
+         call fulltheory_virtual_resc(p,vflav,virtual)
+      else
+         call setvirtual_heft(p,vflav,virtual)
+      endif
+      end
+
+
+      subroutine setvirtual_heft(p,vflav,virtual)
 c     Recola one-loop amplitude. The coupling powers selected in
 c     recola_generate_process (QCD = res_powst+2, QED = res_powew) pick
 c     out the NLO QCD correction to the yt^2 Born.
